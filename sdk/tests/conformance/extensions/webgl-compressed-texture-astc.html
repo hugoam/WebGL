@@ -2116,6 +2116,8 @@ function testASTCTextures(tests) {
 
 function testASTCTexture(test, useES3) {
     var data = test.data;
+    var x = test.x;
+    var y = test.y;
     var width = test.width;
     var height = test.height;
     var format = test.format;
@@ -2147,15 +2149,15 @@ function testASTCTexture(test, useES3) {
 
         if (target == gl.TEXTURE_2D) {
             if (useStorage) {
-                gl.texStorage2D(target, 1, format, width, height);
+                gl.texStorage2D(target, 1, format, x + width, y + height);
             } else {
-                gl.compressedTexImage2D(target, 0, format, width, height, 0, new Uint8Array(data.length));
+                gl.compressedTexImage2D(target, 0, format, x + width, y + height, 0, new Uint8Array(data.length));
             }
         } else if (target == gl.TEXTURE_2D_ARRAY || target == gl.TEXTURE_3D) {
             if (useStorage) {
-                gl.texStorage3D(target, 1, format, width, height, 1);
+                gl.texStorage3D(target, 1, format, x + width, y + height, 1);
             } else {
-                gl.compressedTexImage3D(target, 0, format, width, height, 1, 0, new Uint8Array(data.length));
+                gl.compressedTexImage3D(target, 0, format, x + width, y + height, 1, 0, new Uint8Array(data.length));
             }
         }
 
@@ -2177,11 +2179,11 @@ function testASTCTexture(test, useES3) {
             }
         }
 
-        gl.compressedTexSubImage2D(target, 0, 0, 0, width, height, format, data);
+        gl.compressedTexSubImage2D(target, x, y, 0, width, height, format, data);
         checkResult(target, [gl.NO_ERROR, gl.INVALID_ENUM, gl.INVALID_ENUM ], "2D");
 
         if (useES3) {
-            gl.compressedTexSubImage3D(target, 0, 0, 0, 0, width, height, 1, format, data);
+            gl.compressedTexSubImage3D(target, x, y, 0, 0, width, height, 1, format, data);
             checkResult(target, [gl.INVALID_ENUM, gl.NO_ERROR, gl.NO_ERROR], "3D");
         }
     }
@@ -2192,12 +2194,12 @@ function testASTCTexture(test, useES3) {
         ensureParameters(target);
 
         if (target == gl.TEXTURE_2D) {
-            gl.compressedTexImage2D(target, 0, format, width, height, 1, data);
+            gl.compressedTexImage2D(target, 0, format, x + width, y + height, 1, data);
             wtu.glErrorShouldBe(gl, gl.INVALID_VALUE, "non 0 border");
 
-            gl.compressedTexImage2D(target, 0, format, width, height, 0, data);
+            gl.compressedTexImage2D(target, 0, format, x + width, y + height, 0, data);
         } else if (target == gl.TEXTURE_2D_ARRAY || target == gl.TEXTURE_3D) {
-            gl.compressedTexImage3D(target, 0, format, width, height, 1, 0, data);
+            gl.compressedTexImage3D(target, 0, format, x + width, y + height, 1, 0, data);
         }
 
         return tex; // Keep reference to the texture so it could be deleted
@@ -2239,14 +2241,14 @@ function testASTCTexture(test, useES3) {
         // Check that the decoded image is consistent with NEAREST filtering
         wtu.clearAndDrawUnitQuad(gl);
         wtu.glErrorShouldBe(gl, gl.NO_ERROR, "drawing quad with NEAREST filtering");
-        compareRect(width, height, test.channels, width, height, raw, data, format, undefined, "NEAREST");
+        compareRect(x, y, width, height, test.channels, width, height, raw, data, format, undefined, "NEAREST");
 
         // Check that the decoded image is consistent with LINEAR filtering
         gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         wtu.clearAndDrawUnitQuad(gl);
         wtu.glErrorShouldBe(gl, gl.NO_ERROR, "drawing quad with LINEAR filtering");
-        compareRect(width, height, test.channels, width, height, raw, data, format, undefined, "LINEAR");
+        compareRect(x, y, width, height, test.channels, width, height, raw, data, format, undefined, "LINEAR");
 
         debug("");
         // Mipmaps handling
@@ -2371,13 +2373,13 @@ function testASTCTexture(test, useES3) {
 }
 
 function compareRect(
-        actualWidth, actualHeight, actualChannels,
+        x, y, actualWidth, actualHeight, actualChannels,
         dataWidth, dataHeight, expectedData,
         testData, testFormat, tolerance, filteringMode) {
 
     if(typeof(tolerance) == 'undefined') { tolerance = 5; }
     var actual = new Uint8Array(actualWidth * actualHeight * 4);
-    gl.readPixels(0, 0, actualWidth, actualHeight, gl.RGBA, gl.UNSIGNED_BYTE, actual);
+    gl.readPixels(x, y, actualWidth, actualHeight, gl.RGBA, gl.UNSIGNED_BYTE, actual);
     flipImage(actual, actualWidth, actualHeight);
 
     var div = document.createElement("div");
@@ -2430,6 +2432,8 @@ function buildTests(data, formats, raws, mode) {
     var tests = [];
     for (var i = 0; i < data.length; ++i) {
         var test = {
+            x: 16,
+            y: 16,
             width: 16,
             height: 16,
             channels: 4,
